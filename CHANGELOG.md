@@ -3,6 +3,41 @@
 The list of commits in this changelog is automatically generated in the release process.
 The commits follow the Conventional Commit specification.
 
+## [0.6.0] - 2026-11-30
+
+### 🚀 Features
+
+- Added support for PEM pk
+- Updated code
+- Further update
+- Changed to pkcs8 priv keys
+- [**breaking**] Raw key bytes v2
+- Enable KMS in sign certificate (#96)
+- Send raw key bytes
+- Updated golangci.yml lint config
+- [**breaking**] Updated proto reference and adjusted code to it
+- Updated minimal go version
+- Updated limits
+- Add buf CLI tool for code generation (#94)
+- Implemented lib code for sign & verify APIs
+- Regenerated proto
+- Updated go mod version and all dependencies
+
+### 🐛 Bug Fixes
+
+- Adjust Taskfile (#102)
+- Updated hash -> hash_data & sign -> sign_certificate
+
+### 🚜 Refactor
+
+- Remove unused encoding type (#402) (#106)
+
+### ⚙️ Miscellaneous Tasks
+
+- *(submodule)* Bump protobuf from `20f6677` to `fa5e431` (#101)
+- *(submodule)* Bump protobuf from `8687c38` to `20f6677` (#99)
+- *(submodule)* Bump protobuf from `91ce5fc` to `8687c38` (#95)
+
 ## [0.5.0] - 2026-08-26
 
 ### 🚀 Features
