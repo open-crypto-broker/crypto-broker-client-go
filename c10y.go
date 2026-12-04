@@ -46,7 +46,7 @@ func publicKeyDER(key []byte) ([]byte, error) {
 	if block == nil || len(bytes.TrimSpace(rest)) != 0 {
 		return nil, fmt.Errorf("public key must be a single valid SubjectPublicKeyInfo PEM block")
 	}
-	
+
 	if block.Type != "PUBLIC KEY" {
 		return nil, fmt.Errorf("public key PEM must use the PUBLIC KEY label")
 	}

@@ -1,7 +1,11 @@
 package cryptobrokerclientgo
 
 import (
+	"bytes"
 	"context"
+	"crypto/mldsa"
+	"crypto/x509"
+	"encoding/pem"
 	"errors"
 	"reflect"
 	"testing"
@@ -11,6 +15,56 @@ import (
 	"github.com/stretchr/testify/mock"
 	"google.golang.org/grpc"
 )
+
+func TestLibrary_SignCertificateMLDSA(t *testing.T) {
+	for _, variant := range []struct {
+		name       string
+		parameters mldsa.Parameters
+	}{
+		{"MLDSA44-Cert", mldsa.MLDSA44()},
+		{"MLDSA65-Cert", mldsa.MLDSA65()},
+		{"MLDSA87-Cert", mldsa.MLDSA87()},
+	} {
+		t.Run(variant.name, func(t *testing.T) {
+			privateKey, err := mldsa.GenerateKey(variant.parameters)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			privateDER, err := x509.MarshalPKCS8PrivateKey(privateKey)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			for _, key := range []struct {
+				name  string
+				bytes []byte
+			}{
+				{"DER", privateDER},
+				{"PEM", pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: privateDER})},
+			} {
+				for _, format := range []OutputFormatSign{OutputFormatDer, OutputFormatPem} {
+					t.Run(key.name+"/"+protobuf.SignOutputFormat(format).String(), func(t *testing.T) {
+						client := &mockedGRPCClient{}
+						expected := &protobuf.SignCertificateResponse{Descriptor_: &protobuf.CryptoDescriptor{Profile: variant.name, Operation: "SignCertificate"}}
+						client.On("SignCertificate", mock.Anything, mock.MatchedBy(func(req *protobuf.SignCertificateRequest) bool {
+							return req.GetProfile() == variant.name && req.GetCsr() == "CSR PEM" && req.GetCaCert() == "CA PEM" &&
+								bytes.Equal(req.GetKeySource().GetSingle().GetRawKey(), privateDER) && OutputFormatSign(req.GetOutputFormat()) == format
+						})).Return(expected, nil).Once()
+						response, callErr := (&Library{client: client}).SignCertificate(context.Background(), SignCertificatePayload{
+							Profile: variant.name, CSR: []byte("CSR PEM"), CACert: []byte("CA PEM"),
+							KeySource: SignKeySource{Single: &KeySource{RawKey: key.bytes}}, OutputFormat: format,
+						})
+						if callErr != nil || response != expected {
+							t.Fatalf("SignCertificate() response=%v, err=%v", response, callErr)
+						}
+						client.AssertExpectations(t)
+					})
+				}
+			}
+		})
+	}
+}
 
 func TestLibrary_SignCertificate(t *testing.T) {
 	mockedClient := &mockedGRPCClient{}
