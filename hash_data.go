@@ -30,6 +30,10 @@ type HashDataPayload struct {
 
 	// (Optional) Metadata to track the request back
 	Metadata *Metadata
+
+	// OutputBytes requests a digest length in bytes for a SHAKE profile.
+	// Leave nil to use the server's default for the selected profile.
+	OutputBytes *uint32
 }
 
 // HashData performs logic that results in hashing provided bytes using crypto broker.
@@ -40,9 +44,10 @@ func (lib *Library) HashData(ctx context.Context, payload HashDataPayload) (*pro
 	}
 
 	req := &protobuf.HashDataRequest{
-		Profile:  payload.Profile,
-		Input:    payload.Input,
-		Metadata: newProtoMetadata(payload.Metadata),
+		Profile:     payload.Profile,
+		Input:       payload.Input,
+		Metadata:    newProtoMetadata(payload.Metadata),
+		OutputBytes: payload.OutputBytes,
 	}
 
 	switch payload.OutputFormat {

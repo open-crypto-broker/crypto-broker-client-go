@@ -9,6 +9,7 @@ import (
 	protobuf "github.com/open-crypto-broker/crypto-broker-client-go/internal/gen/cryptobroker/v1"
 	"github.com/stretchr/testify/mock"
 	"google.golang.org/grpc"
+	"google.golang.org/protobuf/proto"
 )
 
 func TestLibrary_HashData(t *testing.T) {
@@ -148,6 +149,54 @@ func TestLibrary_HashData(t *testing.T) {
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("Library.HashData() = %v, want %v", got, tt.want)
 			}
+		})
+	}
+}
+
+func TestLibrary_HashDataOutputBytes(t *testing.T) {
+	tests := []struct {
+		name        string
+		outputBytes *uint32
+	}{
+		{name: "omitted"},
+		{name: "explicit digest length", outputBytes: proto.Uint32(48)},
+		{name: "explicit zero stays present for server validation", outputBytes: proto.Uint32(0)},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			client := &mockedGRPCClient{}
+			client.On("HashData", mock.Anything, mock.Anything).
+				Run(func(args mock.Arguments) {
+					req := args.Get(1).(*protobuf.HashDataRequest)
+					wire, err := proto.Marshal(req)
+					if err != nil {
+						t.Fatalf("marshal request: %v", err)
+					}
+					var decoded protobuf.HashDataRequest
+					if err := proto.Unmarshal(wire, &decoded); err != nil {
+						t.Fatalf("unmarshal request: %v", err)
+					}
+					if (decoded.OutputBytes == nil) != (tt.outputBytes == nil) {
+						t.Fatalf("unexpected output_bytes presence: %t", decoded.OutputBytes != nil)
+					}
+					if tt.outputBytes != nil && decoded.GetOutputBytes() != *tt.outputBytes {
+						t.Fatalf("output_bytes = %d, want %d", decoded.GetOutputBytes(), *tt.outputBytes)
+					}
+				}).
+				Return(&protobuf.HashDataResponse{}, nil).
+				Once()
+
+			_, err := (&Library{client: client}).HashData(context.Background(), HashDataPayload{
+				Profile:      "SHAKE",
+				Input:        []byte("Hello world"),
+				OutputFormat: OutputFormatRaw,
+				OutputBytes:  tt.outputBytes,
+			})
+			if err != nil {
+				t.Fatalf("HashData: %v", err)
+			}
+			client.AssertExpectations(t)
 		})
 	}
 }
