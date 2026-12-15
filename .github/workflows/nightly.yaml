@@ -25,7 +25,7 @@ jobs:
       contents: read # for checking out code
       packages: read # required for pulling images from GHCR
       security-events: write # for uploading SARIF security scan results
-    uses: open-crypto-broker/.github/.github/workflows/security-scan.yaml@main # nolint # zizmor: ignore[unpinned-uses]
+    uses: open-crypto-broker/.github/.github/workflows/security-scan.yaml@ee56af26fef6aca66b4bed49b5e6dfa13310f671 # v0.1.0
     with:
       scan_directory: ${{ inputs.scan_directory || true }}
       directory_to_scan: ${{ inputs.directory_to_scan || '.' }}
