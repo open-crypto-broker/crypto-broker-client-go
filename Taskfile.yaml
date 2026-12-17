@@ -1,4 +1,4 @@
-version: '3'
+version: '3.50'
 
 vars:
   BUF_VERSION: "1.73.0"
